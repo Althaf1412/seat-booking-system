@@ -74,7 +74,18 @@ class HoldDeleteView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class BookingCreateView(APIView):
+class BookingView(APIView):
+    def get(self, request):
+        bookings = (
+            Booking.objects
+            .prefetch_related("booking_seats__seat")
+            .order_by("-created_at")
+        )
+
+        serializer = BookingSerializer(bookings, many=True)
+
+        return Response(serializer.data)
+
     def post(self, request):
         hold_id = request.data.get("hold_id")
 
@@ -108,16 +119,3 @@ class BookingCreateView(APIView):
             serializer.data,
             status=status.HTTP_201_CREATED,
         )
-
-
-class BookingListView(APIView):
-    def get(self, request):
-        bookings = (
-            Booking.objects
-            .prefetch_related("booking_seats__seat")
-            .order_by("-created_at")
-        )
-
-        serializer = BookingSerializer(bookings, many=True)
-
-        return Response(serializer.data)
