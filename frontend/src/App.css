@@ -1,0 +1,55 @@
+#root {
+  min-height: 100vh;
+}
+
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+h1 {
+  margin-bottom: 32px;
+}
+
+.seat-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(40px, 1fr));
+  gap: 10px;
+  max-width: 900px;
+}
+
+.seat {
+  aspect-ratio: 1;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.seat-available:hover {
+  transform: translateY(-2px);
+}
+
+.seat-selected {
+  background: #2563eb;
+  color: #fff;
+  border-color: #2563eb;
+}
+
+.seat-held {
+  background: #f59e0b;
+  color: #fff;
+  cursor: not-allowed;
+}
+
+.seat-booked {
+  background: #dc2626;
+  color: #fff;
+  cursor: not-allowed;
+}
+
+.seat:disabled {
+  opacity: 0.85;
+}
