@@ -5,29 +5,42 @@ function BookingSummary({
   confirming,
   releasing,
 }) {
-  if (!hold) {
-    return null;
-  }
+  if (!hold) return null;
 
   return (
-    <section>
+    <>
       <h2>Your Hold</h2>
 
       <p>
         Seats:{" "}
         {hold.seats
-          .map((seat) => `Row ${seat.row}, Seat ${seat.number}`)
+          .map(
+            (seat) =>
+              `Row ${seat.row}, Seat ${seat.number}`
+          )
           .join(", ")}
       </p>
 
-      <button type="button" onClick={onConfirm} disabled={confirming || releasing}>
-        {confirming ? "Confirming..." : "Confirm Booking"}
-      </button>
+      <div className="action-buttons">
+        <button
+          className="action-button confirm-button"
+          type="button"
+          onClick={onConfirm}
+          disabled={confirming || releasing}
+        >
+          {confirming ? "Confirming..." : "Confirm Booking"}
+        </button>
 
-      <button type="button" onClick={onRelease} disabled={confirming || releasing}>
-        {releasing ? "Releasing..." : "Release Hold"}
-      </button>
-    </section>
+        <button
+          className="action-button release-button"
+          type="button"
+          onClick={onRelease}
+          disabled={confirming || releasing}
+        >
+          {releasing ? "Releasing..." : "Release Hold"}
+        </button>
+      </div>
+    </>
   );
 }
 

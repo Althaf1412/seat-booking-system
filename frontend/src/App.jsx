@@ -44,6 +44,7 @@ function App() {
 
       setHold(data);
       setSelectedSeats([]);
+
       await refreshSeats();
     } catch (err) {
       setHoldError(err.message || "Failed to hold seats.");
@@ -54,9 +55,7 @@ function App() {
   };
 
   const handleConfirm = async () => {
-    if (!hold) {
-      return;
-    }
+    if (!hold) return;
 
     setConfirming(true);
     setHoldError("");
@@ -66,6 +65,7 @@ function App() {
 
       setBooking(data);
       setHold(null);
+
       await refreshSeats();
     } catch (err) {
       setHoldError(err.message || "Failed to confirm booking.");
@@ -76,9 +76,7 @@ function App() {
   };
 
   const handleRelease = async () => {
-    if (!hold) {
-      return;
-    }
+    if (!hold) return;
 
     setReleasing(true);
     setHoldError("");
@@ -87,10 +85,12 @@ function App() {
       await releaseHold(hold.id);
 
       setHold(null);
+
       await refreshSeats();
     } catch (err) {
       setHoldError(err.message || "Failed to release hold.");
       setHold(null);
+
       await refreshSeats();
     } finally {
       setReleasing(false);
@@ -100,71 +100,133 @@ function App() {
   const handleHoldExpire = useCallback(async () => {
     setHold(null);
     setSelectedSeats([]);
+
     await refreshSeats();
   }, [refreshSeats]);
 
   if (loading) {
-    return <main>Loading seats...</main>;
+    return (
+      <main className="page-message">
+        Loading seats...
+      </main>
+    );
   }
 
   if (error) {
-    return <main>Failed to load seats: {error}</main>;
+    return (
+      <main className="page-message">
+        Failed to load seats: {error}
+      </main>
+    );
   }
 
   return (
     <main>
-      <h1>Seat Booking System</h1>
+      <header className="app-header">
+        <h1>Seat Booking System</h1>
+        <p>Select up to 4 available seats and reserve them for 5 minutes.</p>
+      </header>
 
-      <SeatGrid
-        seats={seats}
-        selectedSeats={selectedSeats}
-        onSeatClick={handleSeatClick}
-      />
+      <section className="booking-card">
+        <div className="screen" />
+        <p className="screen-label">Screen / Front</p>
 
-      <p>Selected seats: {selectedSeats.length} / 4</p>
+        <SeatGrid
+          seats={seats}
+          selectedSeats={selectedSeats}
+          onSeatClick={handleSeatClick}
+        />
 
-      <button
-        type="button"
-        onClick={handleHold}
-        disabled={holding || selectedSeats.length === 0 || hold !== null}
-      >
-        {holding ? "Holding..." : "Hold Selected Seats"}
-      </button>
+        <div className="seat-legend">
+          <div className="legend-item">
+            <span className="legend-box legend-available" />
+            Available
+          </div>
 
-      {holdError && <p>{holdError}</p>}
+          <div className="legend-item">
+            <span className="legend-box legend-selected" />
+            Selected
+          </div>
 
-      {hold && (
-        <>
-          <HoldTimer
-            expiresAt={hold.expires_at}
-            onExpire={handleHoldExpire}
-          />
+          <div className="legend-item">
+            <span className="legend-box legend-held" />
+            Held
+          </div>
 
-          <BookingSummary
-            hold={hold}
-            onConfirm={handleConfirm}
-            onRelease={handleRelease}
-            confirming={confirming}
-            releasing={releasing}
-          />
-        </>
-      )}
+          <div className="legend-item">
+            <span className="legend-box legend-booked" />
+            Booked
+          </div>
+        </div>
 
-      {booking && (
-        <section>
-          <h2>Booking Confirmed</h2>
-          <p>
-            Booking reference: <strong>{booking.reference}</strong>
+        <p className="selection-info">
+          Selected seats: <strong>{selectedSeats.length} / 4</strong>
+        </p>
+
+        <button
+          className="primary-button"
+          type="button"
+          onClick={handleHold}
+          disabled={
+            holding ||
+            selectedSeats.length === 0 ||
+            hold !== null
+          }
+        >
+          {holding ? "Holding..." : "Hold Selected Seats"}
+        </button>
+
+        {holdError && (
+          <p className="error-message">
+            {holdError}
           </p>
+        )}
 
-          <p>
-            Seats:{" "}
-            {booking.seats
-              .map((seat) => `Row ${seat.row}, Seat ${seat.number}`)
-              .join(", ")}
-          </p>
-        </section>
-      )}
+        {hold && (
+          <section className="hold-card">
+            <HoldTimer
+              expiresAt={hold.expires_at}
+              onExpire={handleHoldExpire}
+            />
+
+            <BookingSummary
+              hold={hold}
+              onConfirm={handleConfirm}
+              onRelease={handleRelease}
+              confirming={confirming}
+              releasing={releasing}
+            />
+          </section>
+        )}
+
+        {booking && (
+          <section className="booking-confirmed">
+            <h2>Booking Confirmed</h2>
+
+            <p>
+              Your booking has been successfully confirmed.
+            </p>
+
+            <p>
+              Booking reference:
+            </p>
+
+            <span className="booking-reference">
+              {booking.reference}
+            </span>
+
+            <p>
+              Seats:{" "}
+              {booking.seats
+                .map(
+                  (seat) =>
+                    `Row ${seat.row}, Seat ${seat.number}`
+                )
+                .join(", ")}
+            </p>
+          </section>
+        )}
+      </section>
     </main>
   );
 }

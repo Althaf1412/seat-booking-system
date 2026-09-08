@@ -28,7 +28,7 @@ function HoldTimer({ expiresAt, onExpire }) {
   const seconds = totalSeconds % 60;
 
   return (
-    <p>
+  <p className="hold-timer">
       Hold expires in:{" "}
       <strong>
         {minutes}:{seconds.toString().padStart(2, "0")}
