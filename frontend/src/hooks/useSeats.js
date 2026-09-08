@@ -22,11 +22,21 @@ function useSeats() {
   }, []);
 
   useEffect(() => {
+    // Kick the first load off just after the mount commit rather than inside
+    // it, so the initial render isn't invalidated by a setState from the same
+    // tick. Everything after this arrives via the polling callback.
+    const initialLoad = setTimeout(() => {
+      loadSeats();
+    }, 0);
+
     const interval = setInterval(() => {
       loadSeats();
     }, POLLING_INTERVAL);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(initialLoad);
+      clearInterval(interval);
+    };
   }, [loadSeats]);
 
   return {

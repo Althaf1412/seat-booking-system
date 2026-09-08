@@ -1,13 +1,17 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import AppHeader from "./components/AppHeader";
+import EventInfo from "./components/EventInfo";
 import SeatGrid from "./components/SeatGrid";
+import SeatLegend from "./components/SeatLegend";
+import SeatMapSkeleton from "./components/SeatMapSkeleton";
 import HoldTimer from "./components/HoldTimer";
 import BookingSummary from "./components/BookingSummary";
+import BookingConfirmation from "./components/BookingConfirmation";
 import useSeats from "./hooks/useSeats";
-import {
-  confirmBooking,
-  createHold,
-  releaseHold,
-} from "./services/api";
+import { seatIdSet, seatLabel } from "./Utils/seats";
+import { confirmBooking, createHold, releaseHold } from "./services/api";
+
+const MAX_SEATS = 4;
 
 function App() {
   const { seats, loading, error, refreshSeats } = useSeats();
@@ -104,130 +108,229 @@ function App() {
     await refreshSeats();
   }, [refreshSeats]);
 
+  /* ── Derived display values (no effect on booking behaviour) ───────────── */
+
+  const selectedSeatObjects = useMemo(
+    () => seats.filter((seat) => selectedSeats.includes(seat.id)),
+    [seats, selectedSeats]
+  );
+
+  const availableCount = useMemo(
+    () => seats.filter((seat) => seat.status === "available").length,
+    [seats]
+  );
+
+  const mySeatIds = useMemo(() => {
+    const ids = new Set(seatIdSet(hold));
+
+    for (const id of seatIdSet(booking)) {
+      ids.add(id);
+    }
+
+    return ids;
+  }, [hold, booking]);
+
   if (loading) {
     return (
-      <main className="page-message">
-        Loading seats...
-      </main>
+      <div className="app">
+        <AppHeader />
+
+        <main className="page">
+          <div className="house">
+            <div className="house-glow" aria-hidden="true" />
+
+            <p className="status-line" role="status">
+              <span className="spinner" aria-hidden="true" />
+              Loading seats…
+            </p>
+
+            <SeatMapSkeleton />
+          </div>
+        </main>
+      </div>
     );
   }
 
-  if (error) {
+  if (error && seats.length === 0) {
     return (
-      <main className="page-message">
-        Failed to load seats: {error}
-      </main>
+      <div className="app">
+        <AppHeader />
+
+        <main className="page">
+          <section className="card failure-card" role="alert">
+            <h2>The seat map didn’t load</h2>
+            <p className="empty-note">{error}</p>
+            <p className="hint">
+              The map refreshes on its own every few seconds, so this usually
+              clears once the server responds.
+            </p>
+
+            <button
+              className="btn btn-quiet"
+              type="button"
+              onClick={refreshSeats}
+            >
+              Try again
+            </button>
+          </section>
+        </main>
+      </div>
     );
   }
 
   return (
-    <main>
-      <header className="app-header">
-        <h1>Seat Booking System</h1>
-        <p>Select up to 4 available seats and reserve them for 5 minutes.</p>
-      </header>
+    <div className="app">
+      <AppHeader />
 
-      <section className="booking-card">
-        <div className="screen" />
-        <p className="screen-label">Screen / Front</p>
+      <main className="page">
+        <EventInfo totalSeats={seats.length} availableSeats={availableCount} />
 
-        <SeatGrid
-          seats={seats}
-          selectedSeats={selectedSeats}
-          onSeatClick={handleSeatClick}
-        />
-
-        <div className="seat-legend">
-          <div className="legend-item">
-            <span className="legend-box legend-available" />
-            Available
-          </div>
-
-          <div className="legend-item">
-            <span className="legend-box legend-selected" />
-            Selected
-          </div>
-
-          <div className="legend-item">
-            <span className="legend-box legend-held" />
-            Held
-          </div>
-
-          <div className="legend-item">
-            <span className="legend-box legend-booked" />
-            Booked
-          </div>
-        </div>
-
-        <p className="selection-info">
-          Selected seats: <strong>{selectedSeats.length} / 4</strong>
-        </p>
-
-        <button
-          className="primary-button"
-          type="button"
-          onClick={handleHold}
-          disabled={
-            holding ||
-            selectedSeats.length === 0 ||
-            hold !== null
-          }
-        >
-          {holding ? "Holding..." : "Hold Selected Seats"}
-        </button>
-
-        {holdError && (
-          <p className="error-message">
-            {holdError}
-          </p>
-        )}
-
-        {hold && (
-          <section className="hold-card">
-            <HoldTimer
-              expiresAt={hold.expires_at}
-              onExpire={handleHoldExpire}
-            />
-
-            <BookingSummary
-              hold={hold}
-              onConfirm={handleConfirm}
-              onRelease={handleRelease}
-              confirming={confirming}
-              releasing={releasing}
-            />
-          </section>
-        )}
-
-        {booking && (
-          <section className="booking-confirmed">
-            <h2>Booking Confirmed</h2>
-
-            <p>
-              Your booking has been successfully confirmed.
-            </p>
-
-            <p>
-              Booking reference:
-            </p>
-
-            <span className="booking-reference">
-              {booking.reference}
+        {error && (
+          <div className="alert page-alert" data-tone="warn" role="status">
+            <span className="alert-icon" aria-hidden="true">
+              !
             </span>
-
-            <p>
-              Seats:{" "}
-              {booking.seats
-                .map(
-                  (seat) =>
-                    `Row ${seat.row}, Seat ${seat.number}`
-                )
-                .join(", ")}
-            </p>
-          </section>
+            <span>
+              <strong>Showing the last seat map that loaded</strong>
+              {error} The map retries every few seconds and will catch up on its
+              own.
+            </span>
+          </div>
         )}
-      </section>
-    </main>
+
+        <div className="layout">
+          <section className="house" aria-labelledby="seat-map-heading">
+            <div className="house-glow" aria-hidden="true" />
+
+            <div className="house-head">
+              <div>
+                <h2 id="seat-map-heading">Choose your seats</h2>
+                <p>Pick up to {MAX_SEATS}, then hold them for five minutes.</p>
+              </div>
+
+              <span className="seats-left">{availableCount} free</span>
+            </div>
+
+            <div className="screen">
+              <div className="screen-bar" />
+              <p className="screen-label">Screen</p>
+            </div>
+
+            <SeatGrid
+              seats={seats}
+              selectedSeats={selectedSeats}
+              onSeatClick={handleSeatClick}
+              mySeatIds={mySeatIds}
+            />
+
+            <p className="scroll-hint">Scroll sideways to reach every seat.</p>
+
+            <SeatLegend />
+          </section>
+
+          <aside className="rail">
+            {holdError && (
+              <div className="alert" role="alert">
+                <span className="alert-icon" aria-hidden="true">
+                  !
+                </span>
+                <span>
+                  <strong>That didn’t go through</strong>
+                  {holdError}
+                </span>
+              </div>
+            )}
+
+            <section className="card" aria-labelledby="selection-heading">
+              <div className="card-head">
+                <h2 id="selection-heading">Your selection</h2>
+                <span
+                  className="count-pill"
+                  data-full={
+                    selectedSeats.length === MAX_SEATS ? "true" : "false"
+                  }
+                >
+                  {selectedSeats.length}/{MAX_SEATS}
+                </span>
+              </div>
+
+              {selectedSeatObjects.length === 0 ? (
+                <p className="empty-note">
+                  Nothing selected yet. Tap any open seat to start.
+                </p>
+              ) : (
+                <ul className="chips">
+                  {selectedSeatObjects.map((seat) => (
+                    <li className="chip" key={seat.id}>
+                      {seatLabel(seat)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className="action-row">
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  onClick={handleHold}
+                  disabled={
+                    holding || selectedSeats.length === 0 || hold !== null
+                  }
+                >
+                  {holding ? (
+                    <>
+                      <span className="spinner" aria-hidden="true" />
+                      Holding seats…
+                    </>
+                  ) : (
+                    "Hold selected seats"
+                  )}
+                </button>
+              </div>
+
+              {hold !== null && (
+                <p className="hint">
+                  Confirm or release your current hold before selecting more
+                  seats.
+                </p>
+              )}
+            </section>
+
+            {hold && (
+              <section
+                className="card card-hold"
+                aria-labelledby="hold-heading"
+              >
+                <span className="tag">Reserved</span>
+                <h2 id="hold-heading">
+                  Your seats are temporarily reserved
+                </h2>
+
+                <HoldTimer
+                  expiresAt={hold.expires_at}
+                  onExpire={handleHoldExpire}
+                />
+
+                <BookingSummary
+                  hold={hold}
+                  onConfirm={handleConfirm}
+                  onRelease={handleRelease}
+                  confirming={confirming}
+                  releasing={releasing}
+                />
+              </section>
+            )}
+
+            {booking && (
+              <BookingConfirmation
+                booking={booking}
+                onDismiss={() => setBooking(null)}
+              />
+            )}
+          </aside>
+        </div>
+      </main>
+    </div>
   );
 }
 

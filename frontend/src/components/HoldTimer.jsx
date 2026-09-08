@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 
+/**
+ * Display only. The authoritative expiry is always the backend-provided
+ * `expiresAt` timestamp — this constant exists purely to size the progress
+ * bar, and the value is clamped so a different hold window still renders
+ * sensibly.
+ */
+const HOLD_WINDOW_MS = 5 * 60 * 1000;
+
 function HoldTimer({ expiresAt, onExpire }) {
   const calculateRemaining = useCallback(
     () => Math.max(0, new Date(expiresAt).getTime() - Date.now()),
@@ -27,13 +35,37 @@ function HoldTimer({ expiresAt, onExpire }) {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
 
+  const formatted = `${minutes}:${seconds.toString().padStart(2, "0")}`;
+  const isUrgent = totalSeconds <= 60;
+  const progress = Math.min(
+    100,
+    Math.max(0, (remaining / HOLD_WINDOW_MS) * 100)
+  );
+
   return (
-  <p className="hold-timer">
-      Hold expires in:{" "}
-      <strong>
-        {minutes}:{seconds.toString().padStart(2, "0")}
-      </strong>
-    </p>
+    <div className="countdown" data-urgent={isUrgent ? "true" : "false"}>
+      <div className="countdown-head">
+        <span className="countdown-label">Hold expires in</span>
+        <span className="countdown-value" role="timer" aria-live="off">
+          {formatted}
+        </span>
+      </div>
+
+      <div
+        className="countdown-track"
+        role="progressbar"
+        aria-label="Time left on your hold"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress)}
+      >
+        <div className="countdown-fill" style={{ width: `${progress}%` }} />
+      </div>
+
+      <p className="countdown-note">
+        These seats return to the map automatically when the timer reaches zero.
+      </p>
+    </div>
   );
 }
 
