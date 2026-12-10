@@ -24,12 +24,17 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-+(60%n!6)d8xtnoe+%4e=no=s!@*$46$ne#ka0dur3@gudp&fu'
-
+SECRET_KEY = os.environ["SECRET_KEY"]
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv("DEBUG", "False").lower() == "true"
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv(
+        "ALLOWED_HOSTS", "localhost,127.0.0.1"
+    ).split(",")
+    if host.strip()
+]
 
 
 # Application definition
@@ -91,7 +96,6 @@ WSGI_APPLICATION = 'config.wsgi.application'
 #         'PORT': '3306',
 #     }
 # }
-
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.mysql",
@@ -103,6 +107,14 @@ DATABASES = {
     }
 }
 
+if os.getenv("DB_SSL", "False").lower() == "true":
+    DATABASES["default"]["OPTIONS"] = {
+        "ssl": {
+            "ca": str(BASE_DIR / "certs" / "isrgrootx1.pem"),
+        },
+        "ssl_verify_cert": True,
+        "ssl_verify_identity": True,
+    }
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
@@ -150,5 +162,9 @@ MAILERS = {
 }
 
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ALLOWED_ORIGINS", "http://localhost:5173"
+    ).split(",")
+    if origin.strip()
 ]
